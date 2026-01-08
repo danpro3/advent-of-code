@@ -52,62 +52,51 @@ def rot(piece:set[tuple[int, int]],dir) -> set[tuple[int, int]]: # dir = +1 for 
 
 # %% 
 def mini_BFS(layout: set) -> int:
-    extras = all_spots - layout
     dirs = [(1,0),(0,1),(-1,0),(0,-1)]
-    unusables: int = 0
-    # print(f'start: layout: {len(layout)}, extras: {len(extras)}, unusables: {unusables}')
-    while extras:
-        XX,YY = extras.pop()
-        quickvisited: set[tuple[int, int]] = set()
-        todo: list[tuple[int, int]] = [(XX,YY)]
-        while todo:
-            x,y = todo.pop()
-            if (x,y) in quickvisited:
-                continue
-            quickvisited.add((x,y))
-            for dir in dirs:
-                if x+dir[0] >= 0 and x+dir[0] < Xlim\
-                and y+dir[1] >= 0 and y+dir[1] < Ylim\
-                and (x+dir[0],y+dir[1]) not in layout:
-                    todo.append((x+dir[0],y+dir[1]))
-        if len(quickvisited) < 7:
-            unusables += len(quickvisited)
-            # print(f'unusables: {unusables}')
-        extras = extras - quickvisited
-    # print(f'unusables: {unusables}')
-    # print(f'end: layout: {len(layout)}, extras: {len(extras)}, unusables: {unusables}')
-    return unusables
+    quickvisited: set[tuple[int, int]] = set()
+    mini_todo: list[tuple[int, int]] = [(Xlim-1,Ylim-1)]
+    while mini_todo:
+        x,y = mini_todo.pop()
+        if (x,y) in quickvisited:
+            continue
+        quickvisited.add((x,y))
+        for dir in dirs:
+            if x+dir[0] >= 0 and x+dir[0] < Xlim\
+            and y+dir[1] >= 0 and y+dir[1] < Ylim\
+            and (x+dir[0],y+dir[1]) not in layout:
+                mini_todo.append((x+dir[0],y+dir[1]))
+    return len(quickvisited)
 
 
-def BFS(piece_pile: list):
+def BFS(piece_pile: tuple[int]):
     # visited: set[tuple[tuple[tuple[int, int], ...], int, tuple[tuple[int, int], ...]]] = set()
-    visited: set[tuple[tuple[int, int],...]] = set()
-    todo: list[tuple[set, int, set]] = []
+    visited: set[tuple[tuple[tuple[int, int],...],tuple[int]]] = set()
+    todo: list[tuple[set, tuple]] = []
     layout: set[tuple[int, int]] = set()
-    cnt = 0
-    this_piece = P[piece_pile[cnt]]
-    # add the first piece, all orientations with an empty layout
-    for dx in range(Xlim-2):
-        for dy in range(Ylim-2):
-            # every rotaion
-            for r in range(4):
-                # every flip
-                for f in range(2):
-                    new_piece = flip(this_piece,f)
-                    new_piece = rot(new_piece,r)
-                    new_piece = move(new_piece,(dx,dy))
-                    todo.append((layout, cnt, new_piece))
+    # add all the piece types to the first corner, all orientations with an empty layout
+    for i,n in enumerate(piece_pile):
+        if n == 0:
+            continue
+        new_piece_pile = list(piece_pile).copy()
+        new_piece_pile[i] -= 1
+        # every rotaion
+        for r in range(4):
+            # every flip
+            for f in range(2):
+                new_piece = flip(P[i],f)
+                new_piece = rot(new_piece,r)
+                todo.append((layout.union(new_piece), tuple(new_piece_pile)))
     
     print(f'len layout: {len(layout)}, len todo: {len(todo)}')
     counter = 0
-    unusables = 0
+    available_area = 0
     while todo:
         if counter % 10000 == 0:
-            print(f'counter: {counter}, cnt: {cnt}, len layout: {len(layout)}, len todo: {len(todo)}')
+            print(f'counter: {counter}, pile: {sum(piece_pile)}, len layout: {len(layout)}, len todo: {len(todo)}')
         counter += 1
         # _=[print(x) for x in todo]
-        layout, cnt, this_piece = todo.pop(-1)
-        # print(f'    pop. len layout: {len(layout)}')
+        layout, piece_pile = todo.pop(-1)
+        # print(f'pop. counter: {counter}, pile: {sum(piece_pile)}, len layout: {len(layout)}, len todo: {len(todo)}')
         # if counter == 239:
         #     print(f'counter: {counter}, cnt: {cnt}, len layout: {len(layout)}, len todo: {len(todo)}')
 
@@ -115,71 +104,83 @@ def BFS(piece_pile: list):
         #     print(f'counter: {counter}, cnt: {cnt}, len layout: {len(layout)}, len todo: {len(todo)}')
         #     break
 
-        # check for fit
-        if any(coord in layout for coord in this_piece):
-            continue
-
         # check the cache
         # if (tuple(sorted(layout)), cnt, tuple(sorted(this_piece))) in visited:
         #     continue
         # else:
         #     visited.add((tuple(sorted(layout)), cnt, tuple(sorted(this_piece))))           
         
-        new_layout = layout.union(this_piece)
-        if tuple(sorted(new_layout)) in visited:
+        if (tuple(sorted(layout)), piece_pile) in visited:
             continue
         else:
-            visited.add(tuple(sorted(new_layout)))
+            visited.add((tuple(sorted(layout)), piece_pile))
 
-        # check the unusables
+        # check the available area
         # print(f'len layout: {len(layout)}')
-        unusables = mini_BFS(layout)
-        # print(f'unusables: {unusables}')
-        if unusables > needed - len(layout):
+        still_needed_area = 0
+        for i in range(len(piece_pile)):
+            still_needed_area += piece_pile[i]*len(P[i])
+        available_area = mini_BFS(layout)
+        # print(f'available area: {available_area}')
+        if available_area < still_needed_area:
             continue
         
         # check for done
-        if cnt == len(piece_pile)-1: # and not any(coord in layout for coord in this_piece):
-            return layout.union(this_piece), cnt+1, True, unusables
+        if sum(piece_pile) == 0:
+            print('done')
+            return layout, piece_pile, True, available_area
 
         # print(f'len todo: {len(todo)}, current cnt: {cnt}')
         # place it and add the new piece
     
-        for dx in range(Xlim-2):
-            for dy in range(Ylim-2):
-                # every rotaion
-                for r in range(4):
-                    # every flip
-                    for f in range(2):
-                        new_piece = flip(P[piece_pile[cnt+1]],f)
-                        new_piece = rot(new_piece,r)
-                        new_piece = move(new_piece,(dx,dy))
-                        todo.append((new_layout, cnt+1, new_piece))
-                        # print(f'len layout: {len(layout)}, len todo: {len(todo)}')
 
-    return layout, cnt, False, unusables
+        for i,n in enumerate(piece_pile):
+            if n == 0:
+                continue
+            new_piece_pile = list(piece_pile).copy()
+            new_piece_pile[i] -= 1
 
-for tree in [trees[2]]:
+            Xmax = max([t[0] for t in layout])
+            Ymax = max([t[1] for t in layout])
+
+            for dx in range(min(Xmax+2,Xlim-2)):
+                for dy in range(min(Ymax+2,Ylim-2)):
+                    # every rotaion
+                    for r in range(4):
+                        # every flip
+                        for f in range(2):
+                            new_piece = flip(P[i],f)
+                            new_piece = rot(new_piece,r)
+                            new_piece = move(new_piece,(dx,dy))
+                            
+                            # check for fit
+                            if any(coord in layout for coord in new_piece):
+                                continue
+                            todo.append((layout.union(new_piece), tuple(new_piece_pile)))
+                            # print(f'len layout: {len(layout)}, len todo: {len(todo)}')
+    print(f'counter: {counter}, len layout: {len(layout)}, len todo: {len(todo)}, piece_pile: {piece_pile}')
+    return layout, piece_pile, False, available_area
+
+for tree in [trees[1]]:
     print(tree)
     Xlim = tree['XY'][0]
     Ylim = tree['XY'][1]
+    piece_pile = tree['piece_list']
+    print(f'piece_pile: {piece_pile}')
+    needed_area = 0
+    for i in range(len(piece_pile)):
+        needed_area += piece_pile[i]*len(P[i])
     # Xlim = 5; Ylim = 4
+    print(f'board: {Xlim} x {Ylim}, needed area: {needed_area}')
     all_spots: set[tuple[int, int]] = set([(x,y) for x in range(Xlim) for y in range(Ylim)])
-    piece_pile = []
-    for i,n_pieces in enumerate(tree['piece_list']):
-        for cnt in range(n_pieces):
-            piece_pile.append(i)
-    needed = 0
-    for i in piece_pile:
-        needed += len(P[i])
-    print(f'needed: {needed}')
-    # piece_pile = piece_pile[::-1]
-    # piece_pile = [4,4,1,4,3]
-    print(f'piece list: {tree["piece_list"]}, piece_pile: {piece_pile}')
-    layout, cnt, can_fit, unusables = BFS(piece_pile)
-    print(f'len layout: {len(layout)}, cnt: {cnt}, can fit: {can_fit}, unusables: {unusables}')
-    unusables = mini_BFS(layout)
-    print(f'unusables: {unusables}')
+    
+    # check all the pieces
+    layout, piece_pile, can_fit, available_area = BFS(piece_pile)
+
+    print(f'len layout: {len(layout)}, pop: {sum(piece_pile)}, can fit: {can_fit}, available area: {available_area}')
+
+    available_area = mini_BFS(layout)
+    print(f'available area: {available_area}')
  
     ax = plt.figure().gca()
     print_grid(layout)
