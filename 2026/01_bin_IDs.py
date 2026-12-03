@@ -1,5 +1,4 @@
-# %%
-# part 1
+# %% 2026 Day 2 part 1
 
 # data = [(x[0], int(x[1:])) for x in open('inputs/input_01_test.txt','r').read().splitlines()]
 # lines = open('inputs/input_01_test.txt','r').read().splitlines()

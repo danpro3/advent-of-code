@@ -1,5 +1,4 @@
-# %%
-# part 1
+# %% 2026 day 2 part 1
 
 # data = [(x[0], int(x[1:])) for x in open('inputs/input_01_test.txt','r').read().splitlines()]
 # lines = open('inputs/input_02_test.txt','r').read().splitlines()
@@ -46,4 +45,24 @@ for line in lines:
     dist = find_dist(mynewlist)
     # print(f'{"".join(mynewlist)}')
     print()
-    
+
+# %% Unused
+# line = open('inputs/input_02.txt','r').read().strip()
+
+# print(line)
+# from collections import Counter
+# cnt = Counter(line)
+# print(cnt)
+
+# pos = 0
+# total = 0
+# for _ in line:
+#     for back in range(6):
+#         c = 'roygbv'[(pos-back) % 6]
+#         if cnt[c]:
+#             cnt[c] -= 1
+#             total += 6 - back
+#             pos = 'roygbv'.index(c)
+#             break
+
+# print('total: ',total)
