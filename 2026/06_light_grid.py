@@ -9,7 +9,7 @@
 lines = open('inputs/input_06.txt','r').read().split()
 # print(lines)
 
-# set up the light connections dictionary
+# build a dictionary of connections
 from collections import defaultdict
 connections = defaultdict(set)
 for line in lines: 
@@ -20,23 +20,24 @@ for line in lines:
     connections[a[0]].update(b)
     for i in range(len(b)):
         connections[b[i]].update([a[0]])
-    # print(a[0],connections[a[0]])
-# print(connections)
 # _ = [print(x, connections[x]) for x in connections]
 
-connection_counts: list[tuple[int, int]] = []
-for key in connections:
-    connection_counts.append((key,len(connections[key])))
+# find the corners (ie, have 2 connections) 
+# and put them in a todo list
+todo = []
+for ID in connections:
+    if len(connections[ID]) == 2:
+        todo.append(ID)
+print(f'total IDs: {len(connections)}, corner IDs: {todo}')
+visited = todo.copy()
+while len(todo) > 1:  # stop with 1 more to check. That's the middle
+    # print(len(todo))
+    ID = todo.pop(0)  # depth first search
+    checkIDs = connections[ID]
+    for checkID in checkIDs:
+        if checkID not in visited:
+            visited.append(checkID)
+            todo.append(checkID)
+print(f'len(visited): {len(visited)}')
+print(f'part 1: middle ID: {todo}')
 
-print(connection_counts)
-sorted_counts = sorted(connection_counts, key=lambda x: x[1])
-
-print(len(sorted_counts), sorted_counts)
-# pop off the fewest connection ID
-# while len(connections) > 1:
-    
-#     ID,count = sorted_counts.pop(0)
-#     print(ID)
-#     for i in len(connections[ID])
-
-    
