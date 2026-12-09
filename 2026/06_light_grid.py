@@ -1,10 +1,10 @@
-# %% 2026 day 6 part 1
 # data = [(x[0], int(x[1:])) for x in open('inputs/input_01_test.txt','r').read().splitlines()]
 # lines = open('inputs/input_05.txt','r').read().splitlines()
 # nums = [int(line) for line in lines]
 # grid = [list(line) for line in lines]
 # _ = [print(''.join(x)) for x in grid]; print()
 
+# %% 2026 day 6 part 1
 # lines = open('inputs/input_06_test.txt','r').read().splitlines()
 lines = open('inputs/input_06.txt','r').read().split()
 # print(lines)
